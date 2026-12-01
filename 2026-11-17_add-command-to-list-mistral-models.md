@@ -1,5 +1,5 @@
 ---
-commit_ref: 573dfb1b56de1f1a1499a4fa7c652b120851f002
+commit_ref: e25e8aa8c8a1ad447a8db3807f020d746914e514
 title: "Add command to list mistral models"
 author: "Janik von Rotz <login@janikvonrotz.ch>"
 session_id: 01a1e969-d964-77dd-be08-fdddcba2b3c1
