@@ -14,3 +14,7 @@
   model_name: mistral-code-latest
   api_base: https://api.mistral.ai/v1
   api_key_name: mistral
+- model_id: zai-org/GLM-5.3-Flash
+  model_name: GLM-5.3-Flash
+  api_base: https://inference.hetzner.com/v1
+  api_key_name: hetzner_inference

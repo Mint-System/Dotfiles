@@ -68,6 +68,17 @@
         }
       ]
     },
+    "hetzner": {
+      "baseUrl": "https://inference.hetzner.com/v1",
+      "api": "openai-completions",
+      "apiKey": "$HETZNER_INFERENCE_TOKEN",
+      "models": [
+        {
+          "id": "zai-org/GLM-5.3-Flash",
+          "name": "GLM-5.3-Flash"
+        }
+      ]
+    },
     "scaleway": {
       "baseUrl": "https://api.scaleway.ai/v1",
       "api": "openai-completions",
