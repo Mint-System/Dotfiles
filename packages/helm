@@ -18,4 +18,9 @@ install-helm() {
     curl -LO https://github.com/camptocamp/helm-sops/releases/download/20260618-1/helm-sops_20260618-1_linux_amd64.tar.gz
     sudo tar -C /usr/local/bin --no-same-owner -xzf helm-sops_20260618-1_linux_amd64.tar.gz helm-sops
     rm helm-sops_20260618-1_linux_amd64.tar.gz
+
+    echo "Install helm-docs."
+    curl -LO https://github.com/norwoodj/helm-docs/releases/download/v1.15.1/helm-docs_1.15.1_Linux_x86_64.tar.gz
+    sudo tar -C /usr/local/bin --no-same-owner -xzf helm-docs_1.15.1_Linux_x86_64.tar.gz helm-docs
+    rm helm-docs_1.15.1_Linux_x86_64.tar.gz
 }
