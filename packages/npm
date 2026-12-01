@@ -3,7 +3,7 @@
 PACKAGE_ROWS+=("npm|Install npm")
 
 install-npm() {
-    echo "Install Node.js"
+    echo "Install node and npm"
     if [[ "$PACKAGE_MANAGER" == "apt" ]]; then
         # NodeSource provides current Node.js with bundled npm
         sudo apt install -y ca-certificates curl gnupg
