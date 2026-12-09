@@ -146,43 +146,6 @@ set-git-origin(){
     git remote set-url origin git@github.com:Mint-System/Dotfiles.git
 }
 
-# Select the KeePass database once and store the selection in
-# KEEPASS_DATABASE_FILE / KEEPASS_DATABASE_KEY_FILE, then prompt for
-# the database password once.
-setup-keepass() {
-    if [[ -z "${KEEPASS_DATABASE_FILE:-}" || ! -f "${KEEPASS_DATABASE_FILE:-}" ]]; then
-        # Start from a clean slate so stale values don't leak in
-        unset KEEPASS_DATABASE_FILE KEEPASS_DATABASE_KEY_FILE
-        local line
-        while IFS= read -r line; do
-            case "$line" in
-                KEEPASS_DATABASE_FILE=*)
-                    KEEPASS_DATABASE_FILE="${line#KEEPASS_DATABASE_FILE=}" ;;
-                KEEPASS_DATABASE_KEY_FILE=*)
-                    KEEPASS_DATABASE_KEY_FILE="${line#KEEPASS_DATABASE_KEY_FILE=}" ;;
-            esac
-        done < <(select-keepass-database)
-        KEEPASS_DATABASE_FILE="${KEEPASS_DATABASE_FILE//\"/}"
-        KEEPASS_DATABASE_KEY_FILE="${KEEPASS_DATABASE_KEY_FILE//\"/}"
-    fi
-
-    if [[ -z "${KEEPASS_DATABASE_FILE:-}" || ! -f "${KEEPASS_DATABASE_FILE:-}" ]]; then
-        echo "Failed to select KeePass database." >&2
-        exit 1
-    fi
-    # A key file that no longer exists cannot be used, so drop it
-    if [[ -n "${KEEPASS_DATABASE_KEY_FILE:-}" && ! -f "${KEEPASS_DATABASE_KEY_FILE:-}" ]]; then
-        unset KEEPASS_DATABASE_KEY_FILE
-    fi
-    export KEEPASS_DATABASE_FILE
-    if [[ -n "${KEEPASS_DATABASE_KEY_FILE:-}" ]]; then
-        export KEEPASS_DATABASE_KEY_FILE
-    fi
-
-    read -rsp "Enter Keepass database password: " KEEPASS_DATABASE_PASSWORD
-    echo
-}
-
 # Keyring
 
 _store-pi-credential() {
@@ -255,17 +218,25 @@ load-pi-keyring-from-keepass() {
 
 list-infomaniak-models() {
     PRODUCT_ID=105852
-    setup-keepass
-    INFOMANIAK_API_KEY=$(get-pass-from-keepass dotenv/infomaniak_ai_service_api_key "$KEEPASS_DATABASE_PASSWORD")
-    curl -G \
+    local INFOMANIAK_API_KEY
+    INFOMANIAK_API_KEY=$(secret-tool lookup service pi username INFOMANIAK_API_KEY target default 2>/dev/null)
+    if [[ -z "$INFOMANIAK_API_KEY" ]]; then
+        echo "No keyring entry for INFOMANIAK_API_KEY. Run: ./task load-pi-keyring-from-keepass" >&2
+        return 1
+    fi
+    curl -sSG \
          -H "Authorization: Bearer $INFOMANIAK_API_KEY" \
          -H "Content-Type: application/json" \
-        "https://api.infomaniak.com/2/ai/$PRODUCT_ID/openai/v1/models" | jq '.data[].id'
+        "https://api.infomaniak.com/2/ai/$PRODUCT_ID/openai/v1/models" | jq -r '.data[].id'
 }
 
 list-mistral-models() {
-    setup-keepass
-    MISTRAL_API_KEY=$(get-pass-from-keepass "dotenv/mistral_api_key" "$KEEPASS_DATABASE_PASSWORD")
+    local MISTRAL_API_KEY
+    MISTRAL_API_KEY=$(secret-tool lookup service pi username MISTRAL_API_KEY target default 2>/dev/null)
+    if [[ -z "$MISTRAL_API_KEY" ]]; then
+        echo "No keyring entry for MISTRAL_API_KEY. Run: ./task load-pi-keyring-from-keepass" >&2
+        return 1
+    fi
     curl -sS \
          -H "Authorization: Bearer $MISTRAL_API_KEY" \
          -H "Accept: application/json" \

@@ -3,7 +3,6 @@
     "infomaniak": {
       "baseUrl": "https://api.infomaniak.com/2/ai/105852/openai/v1",
       "api": "openai-completions",
-      "apiKey": "$INFOMANIAK_API_KEY",
       "headers": {
         "User-Agent": "pi-agent/1.0"
       },
@@ -57,7 +56,6 @@
     "huggingface": {
       "baseUrl": "https://router.huggingface.co/v1",
       "api": "openai-completions",
-      "apiKey": "$HUGGINGFACE_ACCESS_TOKEN",
       "headers": {
         "X-HF-Bill-To": "mint-system"
       },
@@ -71,7 +69,6 @@
     "hetzner": {
       "baseUrl": "https://inference.hetzner.com/v1",
       "api": "openai-completions",
-      "apiKey": "$HETZNER_INFERENCE_TOKEN",
       "models": [
         {
           "id": "zai-org/GLM-5.3-Flash",
@@ -82,7 +79,6 @@
     "scaleway": {
       "baseUrl": "https://api.scaleway.ai/v1",
       "api": "openai-completions",
-      "apiKey": "$SCALEWAY_API_KEY",
       "models": [
         {
           "id": "deepseek-v4-flash-0731",
@@ -93,7 +89,6 @@
     "mistral": {
       "baseUrl": "https://api.mistral.ai",
       "api": "mistral-conversations",
-      "apiKey": "$MISTRAL_API_KEY",
       "models": [
         {
           "id": "codestral-latest"
