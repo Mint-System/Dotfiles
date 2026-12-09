@@ -2,18 +2,36 @@
 
 PACKAGE_ROWS+=("llm|Install llm")
 
+# alias:keyring key. llm cannot call a command for a key (keys.json holds literals),
+# so the value is copied from the keyring filled by ./task load-pi-keyring-from-keepass.
+LLM_KEYS=(
+    "infomaniak:INFOMANIAK_API_KEY"
+    "mistral:MISTRAL_API_KEY"
+    "hetzner_inference:HETZNER_INFERENCE_TOKEN"
+)
+
 install-llm() {
     echo "Install LLM"
     uv tool install llm
 
     echo "Create symlink to extra openapi models config"
-    create-symlink "$PWD/llm/extra-openai-models.yaml" "$(dirname $(llm logs path))/extra-openai-models.yaml"
+    create-symlink "$PWD/llm/extra-openai-models.yaml" "$(dirname "$(llm logs path)")/extra-openai-models.yaml"
 
-    echo "Setup api keys"
-    setup-keepass
-    llm keys set infomaniak --value "$(get-pass-from-keepass dotenv/infomaniak_ai_service_api_key "$KEEPASS_DATABASE_PASSWORD")"
-    llm keys set mistral --value "$(get-pass-from-keepass "dotenv/mistral_api_key" "$KEEPASS_DATABASE_PASSWORD")"
-    llm keys set hetzner_inference --value "$(get-pass-from-keepass "dotenv/hetzner_inference_token" "$KEEPASS_DATABASE_PASSWORD")"
+    # ~/.config is outside the sandbox read grants, unlike ~/.pi, so the literal
+    # key in keys.json is acceptable here.
+    echo "Copy api keys from the keyring"
+    local pair alias name value
+    for pair in "${LLM_KEYS[@]}"; do
+        alias="${pair%%:*}"
+        name="${pair#*:}"
+        value=$(secret-tool lookup service pi username "$name" target default 2>/dev/null)
+        if [[ -z "$value" ]]; then
+            echo "Skipped $alias: no keyring entry for $name" >&2
+            echo "Run: ./task load-pi-keyring-from-keepass" >&2
+            continue
+        fi
+        llm keys set "$alias" --value "$value"
+    done
 
     echo "Set default model"
     llm models default Qwen/Qwen3-Embedding-8B

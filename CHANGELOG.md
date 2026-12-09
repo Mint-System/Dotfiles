@@ -16,9 +16,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Added the Pi session directory as a read-only mount (`/sessions`) to the Gondolin Pi extension and forwarded the non-secret `PI_*` session variables, so agents running in the sandbox can read their own session log.
 - Added `list-mistral-models` command to `./task` to list all available Mistral AI models using the API key from KeePass.
 - Added the `mistral-code-latest` model to the `mistral` provider in `pi/models.json` and to `llm/extra-openai-models.yaml`.
-
+- Added `packages/secret-tool` to install `libsecret` (`secret-tool`) for keyring access.
+- Added `pi/bin/load-pi-api-key`, which reads the named key from the keyring for `pi`'s `auth.json` command entries.
+- Added `load-pi-keyring-from-keepass` to `./task`, which stores the `pi` provider credentials from KeePass in the keyring (`service pi`), overwriting existing entries.
 ### Changed
-- Updated `install-pi` to load `HETZNER_INFERENCE_TOKEN` from `dotenv/hetzner_inference_token` and substitute it into the generated Pi models config; `install-llm` registers the matching `hetzner_inference` key.
+- Added apt support to `install-npm`: the NodeSource Node.js 24.x repository is added and `nodejs` (with bundled npm) is installed on Debian/Ubuntu.
+- Updated `install-pi` to keep no keys on disk: `pi/models.json` is symlinked (no `envsubst` substitution) and `auth.json` only holds `!load-pi-api-key <KEY_NAME>` references that read the keyring.
+- Updated `./task load-pi-keyring-from-keepass` to always overwrite existing keyring entries, so a rotated key only needs a re-run.
+- Updated `install-llm` to copy the keys from the keyring (`service pi`) with the key names written out in `LLM_KEYS` (`alias:KEY_NAME`), skipping missing entries with a hint to run `./task load-pi-keyring-from-keepass`.
 - Updated license from GNU General Public License v3 to GNU Affero General Public License v3 to ensure source code availability for network server software.
 - Updated `install-llm` task to use `dotenv/api_key_infomaniak` and `dotenv/api_key_cortecs` for API key retrieval from KeePass.
 

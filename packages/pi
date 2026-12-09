@@ -2,6 +2,16 @@
 
 PACKAGE_ROWS+=("pi|Install Pi cli")
 
+# provider:keyring key. pi does not resolve env vars for custom providers, so each
+# provider in pi/models.json needs an auth.json entry pointing at the helper.
+PI_KEYS=(
+    "infomaniak:INFOMANIAK_API_KEY"
+    "huggingface:HUGGINGFACE_ACCESS_TOKEN"
+    "hetzner:HETZNER_INFERENCE_TOKEN"
+    "scaleway:SCALEWAY_API_KEY"
+    "mistral:MISTRAL_API_KEY"
+)
+
 install-pi() {
     echo "Install Pi cli"
     pnpm add -g --ignore-scripts @earendil-works/pi-coding-agent
@@ -10,24 +20,45 @@ install-pi() {
     pi install npm:@juicesharp/rpiv-todo
     pi install npm:pi-context-view
 
-    echo "Setup pi models"
-    setup-keepass
-    export INFOMANIAK_API_KEY=$(get-password-from-keepass dotenv/infomaniak_ai_service_api_key "$KEEPASS_DATABASE_PASSWORD")
-    export MISTRAL_API_KEY=$(get-password-from-keepass "dotenv/mistral_api_key" "$KEEPASS_DATABASE_PASSWORD")
-    export HUGGINGFACE_ACCESS_TOKEN=$(get-password-from-keepass "dotenv/huggingface_access_token_${USER}" "$KEEPASS_DATABASE_PASSWORD")
-    export SCALEWAY_API_KEY=$(get-password-from-keepass "dotenv/scaleway_api_key_${USER}" "$KEEPASS_DATABASE_PASSWORD")
-    export HETZNER_INFERENCE_TOKEN=$(get-password-from-keepass "dotenv/hetzner_inference_token" "$KEEPASS_DATABASE_PASSWORD")
-    mkdir -p ~/.pi/agent
-    INFOMANIAK_API_KEY="${INFOMANIAK_API_KEY:-<empty>}"
-    HUGGINGFACE_ACCESS_TOKEN="${HUGGINGFACE_ACCESS_TOKEN:-<empty>}"
-    SCALEWAY_API_KEY="${SCALEWAY_API_KEY:-<empty>}"
-    MISTRAL_API_KEY="${MISTRAL_API_KEY:-<empty>}"
-    HETZNER_INFERENCE_TOKEN="${HETZNER_INFERENCE_TOKEN:-<empty>}"
-    envsubst '${INFOMANIAK_API_KEY}${HUGGINGFACE_ACCESS_TOKEN}${SCALEWAY_API_KEY}${MISTRAL_API_KEY}${HETZNER_INFERENCE_TOKEN}'  < ./pi/models.json > ~/.pi/agent/models.json
-    echo "Wrote ~/.pi/agent/models.json"
+    echo "Symlink pi models"
+    ensure-directory "$HOME/.pi/agent"
+    create-symlink "$PWD/pi/models.json" "$HOME/.pi/agent/models.json"
+
+    echo "Link pi api key helper"
+    ensure-directory "$HOME/.local/bin"
+    create-symlink "$PWD/pi/bin/load-pi-api-key" "$HOME/.local/bin/load-pi-api-key"
+
+    # No keys in auth.json: $HOME/.pi is writable, so a stored key would be readable.
+    # auth.json only holds command references; load-pi-api-key reads the keyring.
+    install-secret-tool
+    echo "Merge pi auth"
+    local auth="$HOME/.pi/agent/auth.json"
+    [[ -f "$auth" && ! -L "$auth" ]] || echo '{}' > "$auth"
+    # Merge, so credentials added through /login survive a re-install.
+    local filter="" pair provider name
+    for pair in "${PI_KEYS[@]}"; do
+        provider="${pair%%:*}"
+        name="${pair#*:}"
+        filter+=".[\"$provider\"] = {type: \"api_key\", key: \"!load-pi-api-key $name\"} | "
+    done
+    jq --tab "${filter% | }" "$auth" > "$auth.tmp" && mv "$auth.tmp" "$auth"
+    chmod 600 "$auth"
 
     echo "Symlink pi settings"
     create-symlink "$PWD/pi/settings.json" "$HOME/.pi/agent/settings.json"
+
+    # pi resolves creds through load-pi-api-key, so an empty keyring leaves it with no
+    # models at all. Point at the loader instead of storing anything here.
+    local missing=() pair
+    for pair in "${PI_KEYS[@]}"; do
+        name="${pair#*:}"
+        secret-tool lookup service pi username "$name" target default >/dev/null 2>&1 \
+            || missing+=("$name")
+    done
+    if (( ${#missing[@]} )); then
+        echo "Missing keyring credentials: ${missing[*]}"
+        echo "Run: ./task load-pi-keyring-from-keepass"
+    fi
 }
 
 uninstall-pi() {
@@ -38,11 +69,10 @@ uninstall-pi() {
     pi uninstall npm:@juicesharp/rpiv-todo 2>/dev/null || true
     pi uninstall npm:pi-context-view 2>/dev/null || true
 
-    echo "Remove Pi settings symlink"
-    if [[ -L "$HOME/.pi/agent/settings.json" ]]; then
-        rm -f "$HOME/.pi/agent/settings.json"
-    fi
-
-    echo "Remove generated Pi models"
+    echo "Remove Pi settings and models symlink"
+    rm -f "$HOME/.pi/agent/settings.json"
     rm -f "$HOME/.pi/agent/models.json"
+
+    echo "Remove pi api key helper symlink"
+    rm -f "$HOME/.local/bin/load-pi-api-key"
 }

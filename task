@@ -15,6 +15,7 @@ help-table() {
     rows+=("list|[grep]|List all available packages")
     rows+=("list-infomaniak-models||List all available Infomaniak ai models")
     rows+=("list-mistral-models||List all available Mistral ai models")
+    rows+=("load-pi-keyring-from-keepass||Store the pi credentials in the keyring")
     rows+=("set-git-origin||Change git origin to ssh")
     rows+=("setup-passwordless-sudo||Get sudoers entry for passwordless sudo")
 
@@ -180,6 +181,76 @@ setup-keepass() {
 
     read -rsp "Enter Keepass database password: " KEEPASS_DATABASE_PASSWORD
     echo
+}
+
+# Keyring
+
+_store-pi-credential() {
+    local name="$1"
+    local value="${2:-}"
+    echo "Store credential $name"
+    if [[ -z "$value" ]]; then
+        read -rsp "Enter $name (leave empty to skip): " value
+        echo
+    fi
+    if [[ -z "$value" ]]; then
+        echo "Skipped $name: no value provided"
+        return
+    fi
+    # Store overwrites the entry with matching attributes
+    echo -n "$value" | secret-tool store --label="pi: $name" \
+        service pi username "$name" target default
+    echo "Stored $name"
+}
+
+load-pi-keyring-from-keepass() {
+    echo "Store pi API keys in the keyring"
+
+    # name:keepass entry. Covers every provider in pi/models.json.
+    local -a credentials=(
+        "INFOMANIAK_API_KEY:dotenv/infomaniak_ai_service_api_key"
+        "HUGGINGFACE_ACCESS_TOKEN:dotenv/huggingface_access_token_${USER}"
+        "HETZNER_INFERENCE_TOKEN:dotenv/hetzner_inference_token"
+        "SCALEWAY_API_KEY:dotenv/scaleway_api_key_${USER}"
+        "MISTRAL_API_KEY:dotenv/mistral_api_key"
+    )
+
+    if [[ -z "${KEEPASS_DATABASE_FILE:-}" || ! -f "$KEEPASS_DATABASE_FILE" ]]; then
+        local db_config
+        db_config=$(select-keepass-database) || return 1
+        eval "$db_config"
+    fi
+
+    if [[ -z "${KEEPASS_DATABASE_PASSWORD:-}" ]]; then
+        read -rsp "Enter KeePass database password: " KEEPASS_DATABASE_PASSWORD
+        echo
+    fi
+    if [[ -z "$KEEPASS_DATABASE_PASSWORD" ]]; then
+        echo "Skipped: no KeePass password provided"
+        return 1
+    fi
+
+    local status=0
+    local credential
+    for credential in "${credentials[@]}"; do
+        local name="${credential%%:*}"
+        local entry="${credential#*:}"
+        echo "Read $entry from KeePass"
+        local value
+        value=$(get-password-from-keepass "$entry" "$KEEPASS_DATABASE_PASSWORD") || {
+            echo "Failed to read $entry from KeePass" >&2
+            status=1
+            continue
+        }
+        if [[ -z "$value" ]]; then
+            echo "Skipped $name: $entry is empty or missing" >&2
+            status=1
+            continue
+        fi
+        _store-pi-credential "$name" "$value"
+    done
+    echo "Done. List stored credentials with: ./task list-secrets pi"
+    return $status
 }
 
 list-infomaniak-models() {

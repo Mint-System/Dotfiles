@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Resolve an API key for pi's auth.json `!command` entries.
+# Host: keyring. Sandbox: nono's proxy token, swapped for the real key on egress.
+set -euo pipefail
+
+[[ $# -eq 1 && -n "$1" ]] || {
+    echo "usage: load-pi-api-key <KEY_NAME>" >&2
+    exit 2
+}
+
+var="$1"
+
+if [[ -n "${NONO_CAP_FILE:-}${NONO_SESSION_ID:-}" ]]; then
+    [[ -n "${!var:-}" ]] || {
+        echo "load-pi-api-key: $var not exported by the sandbox" >&2
+        exit 1
+    }
+    printf '%s' "${!var}"
+else
+    secret-tool lookup service pi username "$var" target default 2>/dev/null || {
+        echo "load-pi-api-key: no keyring entry for $var" >&2
+        exit 1
+    }
+fi
