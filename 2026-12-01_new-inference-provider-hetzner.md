@@ -1,17 +1,17 @@
 ---
-commit_ref:
+commit_ref: 7c1a614288ba7f4b9b0954efb8f7586b75cf121b
 title: "New inference provider Hetzner"
 author: "Janik von Rotz <login@janikvonrotz.ch>"
-session_id:
+session_id: 01a231b8-e469-7085-a3eb-c84d27a5dfd3
 action: execute
-state: draft
-date_completed: YYYY-MM-DD
-harness:
-provider:
-model:
-sandbox:
-input_tokens:
-output_tokens:
+state: completed
+date_completed: 2026-12-01
+harness: pi
+provider: mistral
+model: deepseek-v4-1-flash-1017
+sandbox: none
+input_tokens: 95928
+output_tokens: 6568
 ---
 
 # New inference provider Hetzner
@@ -36,6 +36,11 @@ Update the `install-llm` and `install-pi` task to load `HETZNER_INFERENCE_TOKEN`
 
 ## Worklog
 
-@Clanker Add a summary here once the task has been completed.
+- Added the `hetzner` provider (`https://inference.hetzner.com/v1`, `openai-completions`) with the model `zai-org/GLM-5.3-Flash` to `pi/models.json`, authenticating via `$HETZNER_INFERENCE_TOKEN`.
+- Added the same model to `llm/extra-openai-models.yaml` with the API key name `hetzner_inference`.
+- `install-llm` now sets the `hetzner_inference` LLM key from `dotenv/hetzner_inference_token` (KeePass).
+- `install-pi` now exports `HETZNER_INFERENCE_TOKEN` from `dotenv/hetzner_inference_token` and passes it through `envsubst` when rendering `~/.pi/agent/models.json`.
+- Verified: `pi/models.json` parses as valid JSON, `packages/*` pass `bash -n`, and the `envsubst` render substitutes the token correctly.
+- Follow-up (outside this prompt's scope): `install-npm` now supports apt (Debian/Ubuntu) by adding the NodeSource Node.js 24.x repository and installing `nodejs`.
 
 @Clanker If author confirms results set frontmatter state to completed, otherwise to aborted. Update date, harness, sandbox, provider and model. If you have access to session info update token count. Finally, update the changelog with the most important changes.
