@@ -17,6 +17,10 @@ install-llm() {
     echo "Create symlink to extra openapi models config"
     create-symlink "$PWD/llm/extra-openai-models.yaml" "$(dirname "$(llm logs path)")/extra-openai-models.yaml"
 
+    # Symlinked instead of calling `llm models default`, so the default is tracked in git.
+    echo "Create symlink to default model config"
+    create-symlink "$PWD/llm/default_model.txt" "$(dirname "$(llm logs path)")/default_model.txt"
+
     # ~/.config is outside the sandbox read grants, unlike ~/.pi, so the literal
     # key in keys.json is acceptable here.
     echo "Copy api keys from the keyring"
@@ -32,7 +36,4 @@ install-llm() {
         fi
         llm keys set "$alias" --value "$value"
     done
-
-    echo "Set default model"
-    llm models default Qwen/Qwen3-Embedding-8B
 }
