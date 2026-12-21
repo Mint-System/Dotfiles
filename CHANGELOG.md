@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- Added `mistral-5-flash` to the `mistral` provider in `pi/models.json`.
 - Added the `hetzner` inference provider (`https://inference.hetzner.com/v1`) and the `zai-org/GLM-5.3-Flash` model to `pi/models.json` and `llm/extra-openai-models.yaml`.
 - Added `AGENTS.md` to define universal rules and expectations for LLM agents working within the repository, including safety, planning, context, sparsity, environment/tooling, and detailed Bash coding conventions.
 - Added support for the `cortecs` LLM model in `llm/extra-openai-models.yaml` and configured API key setup in the `install-llm` task.

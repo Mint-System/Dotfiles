@@ -91,6 +91,9 @@
       "api": "mistral-conversations",
       "models": [
         {
+          "id": "mistral-5-flash"
+        },
+        {
           "id": "codestral-latest"
         },
         {
