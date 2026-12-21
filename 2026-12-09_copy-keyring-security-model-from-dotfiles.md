@@ -1,5 +1,5 @@
 ---
-commit_ref: bc8bbf6e3af62a90fc05cea041e3433f5d035ee2
+commit_ref: f7dc1f3964c2e53da2b48424f565fb37bd604b64
 title: "Copy keyring security model from dotfiles"
 author: "Janik von Rotz <login@janikvonrotz.ch>"
 session_id: 01a25a41-19ff-728f-933b-3005febdb777
